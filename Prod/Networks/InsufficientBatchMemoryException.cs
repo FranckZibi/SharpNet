@@ -2,6 +2,7 @@ using System;
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("CancelMemoryTests")]
+[assembly: InternalsVisibleTo("SharpNetWebApplication")]
 
 namespace SharpNet.Networks
 {
