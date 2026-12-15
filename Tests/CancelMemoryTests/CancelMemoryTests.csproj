@@ -7,6 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="4.0.0" />
-    <ProjectReference Include="../../Prod/SharpNet.csproj" />
+    <ProjectReference Include="../../SharpNetWebApplication/SharpNetWebApplication.csproj" />
   </ItemGroup>
 </Project>
