@@ -452,7 +452,7 @@ namespace SharpNet.Networks
                 Log.Debug("Fit( " + Tensor.ShapeToString(XMiniBatch_Shape(trainingDataSetCpu.Count))+" => " + Tensor.ShapeToString(trainingDataSetCpu.YMiniBatch_Shape(trainingDataSetCpu.Count))+" )");
                 Log.Info(ToString());
 
-                var maxMiniBatchSizeForAllWorkers = MaxMiniBatchSizeForAllWorkers(XMiniBatch_Shape(1), true, preferredMiniBatchSizeForAllWorkers < 1);
+                var maxMiniBatchSizeForAllWorkers = MaxMiniBatchSizeForAllWorkers(XMiniBatch_Shape(1), true);
                 var miniBatchSizeForAllWorkers = preferredMiniBatchSizeForAllWorkers;
                 if (miniBatchSizeForAllWorkers < 1)
                 {
@@ -1015,34 +1015,26 @@ namespace SharpNet.Networks
                 }
             }
         }
-        private int MaxMiniBatchSizeForAllWorkers(int[] xShape, bool isTraining, bool automatic = true)
+        private int MaxMiniBatchSizeForAllWorkers(int[] xShape, bool isTraining)
         {
             var bytesByBatchSizeForwardAndBackward = BytesByBatchSizeForwardAndBackward(xShape, isTraining);
             var freeMemoryInBytes = UseGPU ? (ulong)GpuWrapper.AvailableGpuMemoryInBytes() : Utils.AvailableRamMemoryInBytes();
-            var size = ComputeBatchSize(bytesByBatchSizeForwardAndBackward, freeMemoryInBytes, DegreeOfParallelism, automatic);
-            Log.Debug("Max MiniBatchSize=" + size + " (free memory=" + Utils.MemoryBytesToString(freeMemoryInBytes) + ")");
-            return size;
+            var maxMiniBatchSizeForEachWorker = MaxMiniBatchSizeForEachWorker(bytesByBatchSizeForwardAndBackward, freeMemoryInBytes);
+            var maxMiniBatchSizeForAllWorkers = DegreeOfParallelism * maxMiniBatchSizeForEachWorker;
+            Log.Debug("Max MiniBatchSize=" + maxMiniBatchSizeForAllWorkers + " (free memory=" + Utils.MemoryBytesToString(freeMemoryInBytes) + ")");
+            return maxMiniBatchSizeForAllWorkers;
         }
-
-        internal const ulong MemoryReserveBytes = 2_000_000_000;
-
-        internal static int ComputeBatchSize(ulong bytesPerSample, ulong freeBytes, int workers, bool automatic = true)
+        //TODO add tests
+        private static int MaxMiniBatchSizeForEachWorker(ulong bytesByBatchSize, ulong freeMemoryInBytes)
         {
-            if (bytesPerSample == 0 || workers <= 0)
+            freeMemoryInBytes -= 2_000_000_000;
+            var miniBatchSize = (int)(freeMemoryInBytes / (1.2*bytesByBatchSize));
+            if (miniBatchSize > 4)
             {
-                throw new ArgumentOutOfRangeException(bytesPerSample == 0 ? nameof(bytesPerSample) : nameof(workers));
+                miniBatchSize -= (miniBatchSize % 4);
             }
-
-            var budget = freeBytes > MemoryReserveBytes ? freeBytes - MemoryReserveBytes : 0;
-            // Keep the 20% allowance and cap before narrowing or scaling across workers.
-            var perWorker = (int)Math.Min(budget / (1.2m * bytesPerSample), int.MaxValue / workers);
-            if (perWorker == 0 && automatic)
-            {
-                throw new InsufficientBatchMemoryException(freeBytes);
-            }
-            return workers * (perWorker > 4 ? perWorker - perWorker % 4 : perWorker);
+            return miniBatchSize;
         }
-
         private string ContentStats()
         {
             var sb = new StringBuilder();
