@@ -43,7 +43,8 @@ namespace SharpNetWebApplication
                 }
                 if (picturePaths.Count != 0)
                 {
-                    CancelBatch.Process(picturePaths, Cache, () => CancelDatabase.PredictCancelsWithProba(_network, picturePaths),
+                    CancelBatch.Process(picturePaths, Cache, first => CancelDatabase.PredictCancelsWithProba(_network,
+                        first == 0 ? picturePaths : picturePaths.GetRange(first, picturePaths.Count - first)),
                         stopping.WaitHandle.WaitOne, () => DateTime.Now);
                 }
                 if (Cache.Count > 1000)
