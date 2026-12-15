@@ -240,7 +240,7 @@ namespace SharpNet.Datasets
         {
             var result = new List<Tuple<string, double>>();
             using var dataSet = DirectoryDataSet.FromFiles(picturePaths, Hierarchy.RootPrediction().Length, CancelMeanAndVolatilityForEachChannel, ResizeStrategyEnum.BiggestCropInOriginalImageToKeepSameProportion);
-            var p = network.Predict(dataSet);
+            var p = network.Predict(dataSet, 8);
             for (int elementId = 0; elementId < p.Shape[0]; ++elementId)
             {
                 var rowWithPrediction = p.RowSlice(elementId, 1).AsReadonlyFloatCpuContent;
